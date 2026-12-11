@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Nepal Wood 2027 Exhibitor Portal \u2014 organizer + exhibitor management (Next.js App Router, TypeScript, MongoDB).",
+  "description": "Nepal Wood 2027 Exhibitor Portal — organizer + exhibitor management (Next.js App Router, TypeScript, MongoDB).",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
@@ -27,7 +27,7 @@
   "dependencies": {
     "exceljs": "4.4.0",
     "mongodb": "6.12.0",
-    "next": "15.5.4",
+    "next": "^15.5.29",
     "nodemailer": "6.9.16",
     "react": "19.1.1",
     "react-dom": "19.1.1",
@@ -41,7 +41,7 @@
     "@types/react": "19.1.8",
     "@types/react-dom": "19.1.6",
     "eslint": "9.17.0",
-    "eslint-config-next": "15.5.4",
+    "eslint-config-next": "^15.5.29",
     "mongodb-memory-server": "10.1.2",
     "postcss": "8.5.6",
     "tailwindcss": "4.1.14",
