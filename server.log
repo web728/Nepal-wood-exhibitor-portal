@@ -1,0 +1,10 @@
+﻿
+> nepalwood-exhibitor-portal@1.0.0 start
+> next start -p 3001
+
+   ▲ Next.js 15.5.4
+   - Local:        http://localhost:3001
+   - Network:      http://192.168.68.100:3001
+
+ ✓ Starting...
+ ✓ Ready in 1391ms

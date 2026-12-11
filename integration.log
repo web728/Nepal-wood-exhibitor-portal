@@ -1,0 +1,5 @@
+﻿✔ unique email index prevents duplicate exhibitor identity (943.1764ms)
+✔ atomic branding reservation never oversells under concurrency (35.8564ms)
+✔ single-use access link: concurrent redemptions, only one wins (replay protection) (15.9261ms)
+✔ TTL index configuration on sessions (17.0869ms)
+✖ writes persist across a server restart (same dbPath) (1826.1787ms)

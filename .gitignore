@@ -1,0 +1,34 @@
+# dependencies
+/node_modules
+/.pnp
+.pnp.js
+
+# next.js
+/.next/
+/out/
+next-env.d.ts
+
+# production
+/build
+
+# misc
+.DS_Store
+*.pem
+.vscode/
+
+# debug
+npm-debug.log*
+
+# env files (never commit real secrets)
+.env
+.env.local
+.env*.local
+.env.example 
+
+# local email outbox + uploads scratch
+/.mail-outbox/
+/tmp/
+
+# test artifacts
+/.mongo-memory/
+coverage/

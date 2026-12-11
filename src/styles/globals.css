@@ -1,0 +1,140 @@
+@import "tailwindcss";
+
+/*
+ * Nepal Wood International Expo — Exhibitor Portal design tokens.
+ *
+ * Built on the shared company design system also used by the Kenya Wood /
+ * Bangladesh Wood expos (1240px content width, fluid gutter + section rhythm,
+ * 7px/14px radii, Bricolage Grotesque + Inter + Instrument Serif italic).
+ *
+ * Nepal identity: warm "timber" charcoal neutrals, "birch" paper surfaces,
+ * a "honey" amber primary (wood), a quiet "pine" green secondary accent, and
+ * a restrained Himalayan "crimson" used only in the brand mark.
+ *
+ * This is an operational portal, NOT a marketing landing page: tokens favour
+ * dense, legible, accessible UI (admin tables + mobile-first exhibitor forms).
+ * All component styling lives in Tailwind utilities; this file defines tokens.
+ */
+@theme {
+  --font-display: var(--font-bricolage), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-serif: var(--font-instrument), Georgia, serif;
+
+  /* Timber — warm near-black neutrals */
+  --color-timber-950: #0e0a09;
+  --color-timber-900: #161110;
+  --color-timber-800: #211917;
+  --color-timber-700: #2d2320;
+  --color-timber-600: #43352f;
+  --color-timber-500: #5d4b43;
+
+  /* Birch — warm paper surfaces */
+  --color-birch-50: #fbf8f3;
+  --color-birch-100: #f5efe6;
+  --color-birch-200: #ebe1d2;
+  --color-birch-300: #dccbb2;
+  --color-birch-400: #c3ad8e;
+
+  /* Honey — amber wood primary */
+  --color-honey-100: #fbeedb;
+  --color-honey-200: #f6dcbc;
+  --color-honey-300: #efc28f;
+  --color-honey-400: #e6a765;
+  --color-honey-500: #dd9550;
+  --color-honey-600: #c47a36;
+  --color-honey-700: #95561c;
+  --color-honey-800: #6f3f14;
+
+  /* Pine — quiet green secondary */
+  --color-pine-50: #eaf2ec;
+  --color-pine-100: #d4e6d9;
+  --color-pine-500: #3a6f54;
+  --color-pine-600: #2f5d46;
+  --color-pine-700: #244a37;
+
+  /* Crimson — Himalayan accent, brand mark only */
+  --color-crimson-500: #c0392b;
+  --color-crimson-600: #a8301f;
+  --color-crimson-700: #8b2719;
+
+  /* Ink + semantic */
+  --color-ink: #1b1412;
+  --color-ink-soft: #4a3d38;
+  --color-ink-muted: #6b5e57;
+
+  --color-success: #2f7a4f;
+  --color-success-50: #e8f4ec;
+  --color-warning: #9a6a16;
+  --color-warning-50: #fbf0d9;
+  --color-danger: #b42318;
+  --color-danger-50: #fdecea;
+  --color-info: #1f5a8f;
+  --color-info-50: #e7f0f8;
+
+  --container-site: 77.5rem;
+  --spacing-gutter: clamp(1rem, 3.5vw, 2.25rem);
+  --spacing-section: clamp(2.5rem, 5vw, 4rem);
+
+  --radius-ui: 7px;
+  --radius-panel: 14px;
+
+  --ease-premium: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    scroll-padding-top: 5rem;
+  }
+  body {
+    @apply bg-birch-50 font-sans text-[0.95rem] leading-relaxed text-ink antialiased;
+    overflow-x: clip;
+  }
+  ::selection {
+    @apply bg-honey-300 text-timber-950;
+  }
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-honey-600;
+  }
+  h1, h2, h3, h4 {
+    @apply font-display text-timber-900;
+    text-wrap: balance;
+  }
+  /* Prevent grid blowout: a wide child (e.g. a scrollable table) must not
+     force its track wider than the viewport. */
+  :where(.grid) > * {
+    min-width: 0;
+  }
+  /* Larger, finger-friendly tap targets on touch devices */
+  @media (pointer: coarse) {
+    button, a, input, select, textarea, [role="button"] {
+      min-height: 44px;
+    }
+  }
+}
+
+@layer components {
+  /* Reusable primitives kept minimal; most styling is inline Tailwind. */
+  .nw-card {
+    @apply rounded-panel border border-birch-200 bg-white shadow-sm;
+  }
+  .nw-input {
+    @apply w-full rounded-ui border border-birch-300 bg-white px-3 py-2 text-ink
+           placeholder:text-ink-muted/70
+           focus:border-honey-600 focus:ring-2 focus:ring-honey-300 focus:outline-none
+           disabled:cursor-not-allowed disabled:bg-birch-100 disabled:text-ink-muted;
+  }
+  .nw-label {
+    @apply mb-1 block text-sm font-medium text-ink-soft;
+  }
+}
+
+/* Responsive application shell and non-blocking notifications. */
+:root { --font-bricolage: Arial; --font-inter: Arial; --font-instrument: Georgia; }
+.nw-notifications { position: fixed; top: 12px; right: 12px; width: min(370px, calc(100vw - 24px)); z-index: 150; display: grid; gap: 8px; pointer-events: none; }
+.nw-notice { pointer-events: auto; display: flex; align-items: flex-start; gap: 10px; padding: 13px 12px; background: white; border: 1px solid #e5e5e5; border-left: 4px solid #2f7a4f; border-radius: 8px; box-shadow: 0 6px 22px #0002; color: #252525; font-size: 14px; animation: nw-in 150ms ease-out; }
+.nw-notice-error { border-left-color: #b42318; } .nw-notice-warning { border-left-color: #9a6a16; } .nw-notice-loading { border-left-color: #982724; }
+.nw-notice-icon { font-weight: 700; color: #4b4b4b; } .nw-notice button { min-height: 24px; min-width: 24px; font-size: 20px; line-height: 1; color: #666; cursor: pointer; }
+@keyframes nw-in { from { opacity: 0; transform: translateY(-5px); } to { opacity: 1; transform: translateY(0); } }
+@media (prefers-reduced-motion: reduce) { .nw-notice { animation: none; } }
+@media (max-width: 767px) { .nw-card { min-width: 0; } main { min-width: 0; } .nw-card .flex { flex-wrap: wrap; } input,select,textarea { font-size: 16px; max-width: 100%; } }

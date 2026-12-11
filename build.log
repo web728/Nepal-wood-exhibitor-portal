@@ -1,0 +1,64 @@
+﻿
+> nepalwood-exhibitor-portal@1.0.0 build
+> next build
+
+   ▲ Next.js 15.5.4
+
+   Creating an optimized production build ...
+ ✓ Compiled successfully in 13.6s
+   Linting and checking validity of types ...
+   Collecting page data ...
+   Generating static pages (0/30) ...
+   Generating static pages (7/30) 
+   Generating static pages (14/30) 
+   Generating static pages (22/30) 
+ ✓ Generating static pages (30/30)
+   Finalizing page optimization ...
+   Collecting build traces ...
+
+Route (app)                                 Size  First Load JS
+┌ ○ /                                      168 B         106 kB
+├ ○ /_not-found                            197 B         102 kB
+├ ƒ /access/[token]                      2.72 kB         108 kB
+├ ƒ /admin                               3.06 kB         108 kB
+├ ƒ /admin/exhibitors                    4.39 kB         110 kB
+├ ƒ /admin/exhibitors/[id]               4.84 kB         110 kB
+├ ƒ /admin/reminders                     3.41 kB         109 kB
+├ ƒ /admin/reports                       2.39 kB         108 kB
+├ ƒ /admin/settings                      4.38 kB         110 kB
+├ ƒ /api/auth/access                       197 B         102 kB
+├ ƒ /api/auth/login                        197 B         102 kB
+├ ƒ /api/auth/logout                       197 B         102 kB
+├ ƒ /api/auth/me                           197 B         102 kB
+├ ƒ /api/auth/renew                        197 B         102 kB
+├ ƒ /api/branding                          197 B         102 kB
+├ ƒ /api/dashboard                         197 B         102 kB
+├ ƒ /api/emails                            197 B         102 kB
+├ ƒ /api/exhibitors                        197 B         102 kB
+├ ƒ /api/exhibitors/[id]                   197 B         102 kB
+├ ƒ /api/exhibitors/[id]/approval          197 B         102 kB
+├ ƒ /api/exhibitors/[id]/invite            197 B         102 kB
+├ ƒ /api/exhibitors/import                 197 B         102 kB
+├ ƒ /api/exhibitors/import/template        197 B         102 kB
+├ ƒ /api/files/[id]                        197 B         102 kB
+├ ƒ /api/me/exhibitor                      197 B         102 kB
+├ ƒ /api/me/profile                        197 B         102 kB
+├ ƒ /api/me/requirements                   197 B         102 kB
+├ ƒ /api/me/upload                         197 B         102 kB
+├ ƒ /api/reminders/preview                 197 B         102 kB
+├ ƒ /api/reminders/send                    197 B         102 kB
+├ ƒ /api/reports                           197 B         102 kB
+├ ƒ /api/reports/[key]                     197 B         102 kB
+├ ƒ /api/settings                          197 B         102 kB
+├ ƒ /info                                1.62 kB         107 kB
+├ ƒ /portal                              7.38 kB         113 kB
+└ ○ /sign-in                             3.26 kB         109 kB
++ First Load JS shared by all             102 kB
+  ├ chunks/1255-1622f43a1c0ebec5.js      45.7 kB
+  ├ chunks/4bd1b696-f785427dddbba9fb.js  54.2 kB
+  └ other shared chunks (total)             2 kB
+
+
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand
+

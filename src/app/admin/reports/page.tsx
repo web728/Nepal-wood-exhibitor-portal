@@ -1,0 +1,10 @@
+'use client';
+import { useEffect, useState } from 'react';
+import { Card, Button, Spinner } from '@/components/ui';
+import { api, notify, dismissNotice } from '@/lib/client';
+export default function ReportsPage() {
+  const [reports,setReports]=useState<{key:string;label:string}[]>([]);const [loading,setLoading]=useState(true);const [busy,setBusy]=useState('');const [err,setErr]=useState('');
+  useEffect(()=>{api.get<{reports:{key:string;label:string}[]}>('/api/reports').then(r=>setReports(r.reports)).catch(e=>setErr(e.message)).finally(()=>setLoading(false));},[]);
+  async function download(key:string){if(busy)return;setBusy(key);const id=notify('Preparing Excel report…','loading');try{const response=await fetch(`/api/reports/${key}`);if(!response.ok)throw new Error('Report could not be downloaded.');const blob=await response.blob();const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=`nepalwood-2027-${key}.xlsx`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);notify('Report downloaded.');}catch(e){notify(e instanceof Error?e.message:'Download failed.','error');}finally{dismissNotice(id);setBusy('');}}
+  return <div className="grid gap-5"><h1 className="font-display text-2xl font-bold">Reports</h1><Card><h2 className="text-lg font-semibold">Master workbook</h2><p className="mt-1 text-sm text-ink-muted">All reports in one Excel file.</p><Button className="mt-3" disabled={!!busy} onClick={()=>download('master')}>{busy==='master'?<Spinner/>:'Download master workbook (.xlsx)'}</Button></Card><Card><h2 className="text-lg font-semibold">Individual reports</h2>{loading?<Spinner className="mt-3 text-honey-600"/>:err?<p className="mt-3 text-danger">{err}</p>:<div className="mt-3 grid gap-2 sm:grid-cols-2">{reports.map(r=><Button key={r.key} variant="secondary" disabled={!!busy} className="justify-between text-left" onClick={()=>download(r.key)}><span>{r.label}</span><span className="text-honey-700">{busy===r.key?<Spinner/>:'.xlsx ↓'}</span></Button>)}</div>}</Card></div>;
+}

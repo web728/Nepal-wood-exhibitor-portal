@@ -1,0 +1,50 @@
+{
+  "name": "nepalwood-exhibitor-portal",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Nepal Wood 2027 Exhibitor Portal \u2014 organizer + exhibitor management (Next.js App Router, TypeScript, MongoDB).",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test:unit": "node --experimental-strip-types --test \"tests/unit/*.test.mjs\"",
+    "test:integration": "node --test \"tests/integration/*.test.mjs\"",
+    "test": "node --experimental-strip-types --test \"tests/unit/*.test.mjs\" \"tests/integration/*.test.mjs\"",
+    "test:e2e": "node tests/e2e/smoke.mjs",
+    "db:indexes": "node --env-file=.env.local scripts/create-indexes.mjs",
+    "db:init-admin": "node --env-file=.env.local scripts/init-admin.mjs",
+    "db:seed": "node --env-file=.env.local scripts/seed-demo.mjs",
+    "reminders:run": "node --env-file=.env.local scripts/run-reminders.mjs",
+    "mail:check": "node --env-file=.env.local scripts/check-mail.mjs",
+    "test:auth:e2e": "node --env-file=.env.local tests/e2e/auth.mjs"
+  },
+  "engines": {
+    "node": ">=20.9.0"
+  },
+  "dependencies": {
+    "exceljs": "4.4.0",
+    "mongodb": "6.12.0",
+    "next": "15.5.4",
+    "nodemailer": "6.9.16",
+    "react": "19.1.1",
+    "react-dom": "19.1.1",
+    "zod": "3.24.1"
+  },
+  "devDependencies": {
+    "@eslint/eslintrc": "3.2.0",
+    "@tailwindcss/postcss": "4.1.14",
+    "@types/node": "22.10.5",
+    "@types/nodemailer": "6.4.17",
+    "@types/react": "19.1.8",
+    "@types/react-dom": "19.1.6",
+    "eslint": "9.17.0",
+    "eslint-config-next": "15.5.4",
+    "mongodb-memory-server": "10.1.2",
+    "postcss": "8.5.6",
+    "tailwindcss": "4.1.14",
+    "typescript": "5.7.3"
+  }
+}
