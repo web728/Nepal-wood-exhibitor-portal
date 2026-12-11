@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { Badge, Button, Card, EmptyState, Field, Input, Select, Spinner } from '@/components/ui';
 import { api, ApiError } from '@/lib/client';
 
@@ -96,6 +97,8 @@ export default function ExhibitorsPage() {
 }
 
 function CreateExhibitor({ onDone }: { onDone: (m: string) => void }) {
+  const router = useRouter();
+  const [sendInvitation, setSendInvitation] = useState(true);
   const [open, setOpen] = useState(false);
   const [email, setEmail] = useState('');
   const [company, setCompany] = useState('');
@@ -105,7 +108,8 @@ function CreateExhibitor({ onDone }: { onDone: (m: string) => void }) {
   async function submit(e: React.FormEvent) {
     e.preventDefault(); setBusy(true); setErr('');
     try {
-      const res = await api.post<{ created: boolean; emailStatus?: string; message?: string }>('/api/exhibitors', { email, company, contactName });
+      const res = await api.post<{ created: boolean; id: string; emailStatus?: string; message?: string }>('/api/exhibitors', { email, company, contactName, sendInvitation });
+      if (res.created && !sendInvitation) { router.push(`/admin/exhibitors/${res.id}`); return; }
       onDone(res.created ? `Exhibitor created. Invitation ${res.emailStatus === 'accepted' ? 'sent' : 'could not be sent (check email log)'}.` : (res.message ?? 'Already exists.'));
       setEmail(''); setCompany(''); setContactName(''); setOpen(false);
     } catch (e) { setErr(e instanceof ApiError ? e.message : 'Failed.'); } finally { setBusy(false); }
@@ -123,8 +127,8 @@ function CreateExhibitor({ onDone }: { onDone: (m: string) => void }) {
           <Field label="Contact person"><Input value={contactName} onChange={(e) => setContactName(e.target.value)} /></Field>
           <div className="sm:col-span-3">
             {err && <p className="mb-2 text-sm text-danger">{err}</p>}
-            <p className="mb-2 text-xs text-ink-muted">The email alone creates the account and sends a secure invitation link. Allocate the stall later.</p>
-            <Button type="submit" disabled={busy}>{busy ? <Spinner /> : 'Create & invite'}</Button>
+            <label className="mb-3 flex items-center gap-2 text-sm"><input type="checkbox" checked={sendInvitation} onChange={e=>setSendInvitation(e.target.checked)} disabled={busy} /> Send invitation email</label>
+            <Button type="submit" disabled={busy}>{busy ? <Spinner /> : sendInvitation ? 'Create & invite' : 'Create account'}</Button>
           </div>
         </form>
       )}

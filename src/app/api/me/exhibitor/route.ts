@@ -11,9 +11,8 @@ export const runtime = 'nodejs';
 export const GET = handle(async (req: NextRequest) => {
   const u = await requireExhibitor(req);
   const db = await getDb();
-  const e = await db.collection<ExhibitorDoc>(COLLECTIONS.exhibitors).findOne({ _id: new ObjectId(u.exhibitorId) });
+  const [e, s] = await Promise.all([db.collection<ExhibitorDoc>(COLLECTIONS.exhibitors).findOne({ _id: new ObjectId(u.exhibitorId) }), getSettings()]);
   if (!e) return error('Account not found.', 404);
-  const s = await getSettings();
   return json({ exhibitor: viewExhibitor(e, s), settings: publicSettings(s) });
 });
 
@@ -26,7 +25,7 @@ function publicSettings(s: Awaited<ReturnType<typeof getSettings>>) {
     power: s.power,
     generators: s.generators,
     branding: s.branding,
-    finance: { taxRatePct: s.finance.taxRatePct, taxLabel: s.finance.taxLabel, securityDepositNPR: s.finance.securityDepositNPR, securityDepositNote: s.finance.securityDepositNote },
+    finance: { bank: s.finance.bank, taxRatePct: s.finance.taxRatePct, taxLabel: s.finance.taxLabel, securityDepositNPR: s.finance.securityDepositNPR, securityDepositNote: s.finance.securityDepositNote },
     rules: s.rules,
   };
 }

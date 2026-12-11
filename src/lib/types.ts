@@ -20,6 +20,8 @@ export interface UserDoc {
   email: string;
   role: Role;
   passwordHash?: string; // set after exhibitor activation
+  mustSetPassword?: boolean;
+  temporaryExpires?: Date;
   exhibitorId?: ObjectId; // exhibitors only
   createdAt: Date;
 }
@@ -46,6 +48,15 @@ export interface Requirements {
   extras: Record<string, number>; // key -> qty
   powerChoice: YesNo;
   phase: '' | 'single' | 'three';
+  buildPhase?: '' | 'single' | 'three';
+  showPhase?: '' | 'single' | 'three';
+  powerDesignation?: string;
+  powerTelephone?: string;
+  powerDate?: string;
+  designLink?: string;
+  electricalLink?: string;
+  artworkLink?: string;
+  badges?: { name: string; designation: string; email: string }[];
   buildKw: number;
   showKw: number;
   generator: string; // generator key
@@ -90,6 +101,7 @@ export interface ExhibitorDoc {
   active: boolean;
   // workflow
   r: Requirements;
+  powerSettlement?: { receivedINR: number | null; refundINR: number | null; signedBy: string };
   approval: ApprovalStatus;
   payment: PaymentStatus;
   remarks: string;

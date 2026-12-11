@@ -1,3 +1,4 @@
+import { cache } from 'react';
 import { cookies } from 'next/headers';
 import { ObjectId } from 'mongodb';
 import { COLLECTIONS, getDb } from './db';
@@ -35,7 +36,7 @@ export async function resolveUser(token: string | undefined): Promise<(PublicUse
     .findOne({ _id: digest(token), expires: { $gt: new Date() } });
   if (!session) return null;
   const user = await db.collection<UserDoc>(COLLECTIONS.users).findOne({ _id: session.userId });
-  if (!user || !user.passwordHash || session.passwordVersion !== passwordVersion(user.passwordHash)) return null;
+  if (!user || !user.passwordHash || user.mustSetPassword || session.passwordVersion !== passwordVersion(user.passwordHash)) return null;
   if (user.role === 'exhibitor' && (!user.exhibitorId || !await db.collection(COLLECTIONS.exhibitors).findOne({ _id: user.exhibitorId, active: { $ne: false } }))) return null;
   return {
     _id: user._id,
@@ -46,10 +47,10 @@ export async function resolveUser(token: string | undefined): Promise<(PublicUse
 }
 
 /** For server components / pages: read the current user from the cookie store. */
-export async function currentUser() {
+export const currentUser = cache(async function currentUser() {
   const store = await cookies();
   return resolveUser(store.get(SESSION_COOKIE)?.value);
-}
+});
 
 export const sessionCookieOptions = (maxAgeSeconds = SESSION_TTL_MS / 1000) => ({
   httpOnly: true as const,

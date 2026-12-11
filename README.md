@@ -36,14 +36,14 @@ npm run dev
 
 Open http://localhost:3000. `mail:check` verifies SMTP credentials without sending mail. To send one test message to your own inbox, use `npm run mail:check -- your-own-email@example.com`.
 
-Place the official logo at `public/logo/logo.png`; the supplied archive contained no logo image, so a text fallback is used until you add it.
+The supplied official logo is used from `public/logo/logo.jpg`.
 
 ## Authentication and email
 
 - One sign-in page for admins and exhibitors. The database role determines the workspace; the client cannot select a role.
 - Creating an exhibitor sends an invitation by real Nodemailer SMTP. If SMTP fails, the record stays created; the organizer can resend the invitation.
-- The invitation opens a two-step activation screen: view/copy the 24-character temporary password, then paste it and choose/confirm a permanent password (12–256 characters). The temporary password is derived from a high-entropy private link and is not a separate second authentication factor. The server verifies the link and temporary password before establishing a session. The link expires in seven days and cannot be reused after successful setup.
-- Existing exhibitors without a password must activate via their invitation or Forgot password. An established exhibitor's ordinary reminders and welcome resend link to normal sign-in without changing their password. Password reset links are issued by Forgot password or the organizer's Send password reset link button. Existing credentials stay valid until a successful reset. Session credential version checking invalidates old sessions. Old sessions from the previous version must sign in again.
+- The invitation opens a two-step activation screen: view/copy the 24-character temporary password, then paste it and choose/confirm a permanent password (6–256 characters). The temporary password is derived from a high-entropy private link and is not a separate second authentication factor. The server verifies the link and temporary password before establishing a session. The link expires in seven days and cannot be reused after successful setup.
+- Existing exhibitors without a password can activate via invitation, Forgot password, or manual credentials from the organizer. An established exhibitor's ordinary reminders and welcome resend link to normal sign-in without changing their password. Password reset links are issued by Forgot password or the organizer's Send password reset link button. Existing credentials stay valid until a successful reset. Session credential version checking invalidates old sessions. Old sessions from the previous version must sign in again.
 - Password hashes use scrypt. Link/session tokens are stored as keyed digests; raw temporary passwords are not saved in the database. The invitation URL is private, not a public share link.
 - SMTP accepted means the provider accepted the message, not guaranteed inbox delivery. Historical outbox records are marked Legacy / not sent in the email log. Forgot password shows a generic response to avoid directly exposing whether an account exists; failed deliveries are visible to the organizer in the log when logged successfully.
 
@@ -68,3 +68,33 @@ npm start
 In the editing environment, all 17 unit tests passed and all 68 TypeScript/TSX source files passed syntax parsing. Full dependency installation failed with DNS/network errors (EAI_AGAIN). Thus the Next.js build, full typecheck, browser layout, MongoDB integration and actual SMTP delivery have not been verified here. See TEST-RESULTS.txt. Before inviting real exhibitors, run the commands above and verify a test account end to end. Existing database business rules should also be checked against organizer-approved 2027 values.
 
 This source archive excludes `.mongo-memory`, build caches, dependencies and credentials. It does not contain your live database or uploaded exhibitor files.
+
+## Latest UI and manual account access update
+
+- Brand image: `public/logo/logo.jpg` (included). Desktop sign-in is split into expo information and a single sign-in form; mobile stacks the sections. Reduced-motion preference is respected.
+- Admin → Exhibitors → open account → Review & status → Manual account access → Generate temporary password. Copy the credentials and share privately. The generated 24-character password expires in seven days, is stored only as a hash and forces password setup before a session is issued. Issuing it replaces the old password and revokes existing sessions/invitations. Use only when intended.
+- To create without email, uncheck Send invitation email; the new account opens so credentials can be generated. Existing SMTP invitations and reset links remain available.
+- Minimum permanent password length is six characters for admin initialization and exhibitor setup. A longer unique password is strongly recommended.
+- Login rate-limit checks and user lookup now run concurrently. Dashboard branding availability reads no longer write inventory on every request. No measured latency guarantee.
+- Next.js dependency and lockfile unchanged. Existing dependency audit warnings are not resolved by this update.
+- Run `npm ci`, `npm test`, `npm run build`; optionally run `npm run test:auth:e2e` only against a disposable local `_test` database. No database migration is needed for the optional password fields.
+
+## Final workspace update — Form B, Drive links and badges
+
+- Admin and exhibitor share a responsive workspace shell, with an independently scrollable dark sidebar, Nepal Wood red active states, original `public/logo/logo.jpg`, mobile drawer and top-right notifications. Exhibitor navigation separates profile, fascia (Shell only), extras, Form B, Form C (Bare only), branding, badges, guidelines and order summary; the dashboard includes an actionable checklist. Allocation gating remains in place.
+- Form B is rebuilt from the supplied two-page 2025 reference. Company/contact/address/hall/stall data come from the company profile and organizer allocation; designation, telephone and date are editable. Build-up/show power have independent phase selections, kW, INR rates/amounts and explicit USD references. Generator packages, lighting connections, the existing configurable tax and bank details are retained. INR remains the billing currency. Existing 2027 event dates are unchanged. Organizer Review & status includes received/refund amounts and the recorded-by name (not a cryptographic signature or payment processing).
+- Design, electrical and artwork PDF/JPEG uploads remain available. Google Drive sharing URLs are alternatives; the exhibitor must grant the organizer viewing access. The server validates the HTTPS Drive hostname/path and never downloads the linked content. Design link changes trigger re-review for previously approved Bare designs. Exports include the new fields.
+- Exhibitor badges: staff registration (up to 50 people per exhibitor; name, designation, optional email), save/edit/remove, organizer-only badge directory, individual exhibitor print/Save as PDF page and Excel registration report. Printing requires active status and stall allocation. Badges are printable identification cards, not a QR gate-pass validation system.
+- Existing database records are compatible: new fields are optional, legacy power phase is the fallback, and new badge registration uses an owner-only API. No migration or re-seed is needed for existing users. Existing email/manual credentials, login, pricing, allocation, imports, and reports remain in the source. Password limits and dependency lockfile were not changed in this update.
+- The supplied Form B reference is stored in `reference/` for internal review. Verify event-year dates, applicable tax and bank details in Settings before distributing to exhibitors. Keep `.env.local` and database backups outside archives and Git.
+
+### Local verification before deployment
+
+```bash
+npm ci
+npm test
+npm run build
+npm run dev
+```
+
+Check both roles, mobile menu, Form B with different phases, a generator-only request, a Drive-only design, administrator viewing of the link and re-review, badge save/edit/remove, badge print preview, and the badge and power Excel exports. Test existing invitation and manual temporary-password login workflows again before pushing. The sandbox has no cached npm dependencies and could not run the full Next.js build, MongoDB integration, live SMTP or responsive browser tests.

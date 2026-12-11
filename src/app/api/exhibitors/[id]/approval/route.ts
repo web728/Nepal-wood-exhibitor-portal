@@ -20,10 +20,11 @@ export const POST = handle(async (req: NextRequest, ctx: { params: Promise<{ id:
   const body = await req.json().catch(() => ({}));
   const parsed = approvalSchema.safeParse(body);
   if (!parsed.success) return error('Invalid status values.', 400);
-  const { approval, payment, remarks, depositPaid } = parsed.data;
+  const { approval, payment, remarks, depositPaid, powerSettlement } = parsed.data;
 
   const db = await getDb();
   const set: Record<string, unknown> = { approval, payment, remarks, updatedAt: new Date() };
+  if (powerSettlement !== undefined) set.powerSettlement = powerSettlement;
   if (depositPaid !== undefined) set['r.depositPaid'] = depositPaid;
 
   await db.collection<ExhibitorDoc>(COLLECTIONS.exhibitors).updateOne(

@@ -23,7 +23,7 @@ export function AdminNav() {
             <Link
               href={l.href}
               className={`block whitespace-nowrap rounded-ui px-3 py-2 text-sm font-medium transition-colors ${
-                isActive(l.href) ? 'bg-timber-900 text-birch-50' : 'text-ink-soft hover:bg-white hover:text-honey-700'
+                isActive(l.href) ? 'bg-honey-600 text-white' : 'text-ink-soft hover:bg-white hover:text-honey-700'
               }`}
             >
               {l.label}

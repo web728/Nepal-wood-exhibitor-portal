@@ -11,8 +11,8 @@ const dbName = process.env.MONGODB_DB || 'nepalwood_portal';
 const email = (process.env.ADMIN_EMAIL || '').toLowerCase().trim();
 const password = process.env.ADMIN_PASSWORD || '';
 
-if (!email || !password || password.length < 7) {
-  console.error('Set ADMIN_EMAIL and ADMIN_PASSWORD (>= 7 characters) in .env.local.');
+if (!email || !password || password.length < 6) {
+  console.error('Set ADMIN_EMAIL and ADMIN_PASSWORD (>= 6 characters) in .env.local.');
   process.exit(1);
 }
 

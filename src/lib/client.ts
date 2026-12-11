@@ -24,6 +24,8 @@ async function request<T>(url: string, options: RequestInit = {}): Promise<T> {
     if (mutation && url.includes('/reminders/preview')) notify('Recipient preview ready.');
     if (mutation && !url.includes('/auth/') && !url.includes('/reminders/preview')) {
       if (data?.emailStatus === 'failed') notify(data.created ? 'Exhibitor created. Email failed; resend from the account.' : url.includes('/approval') ? 'Review saved. Email failed.' : 'Email failed. Check the delivery log.', 'warning');
+      else if (data?.emailStatus === 'skipped') notify('Exhibitor created. Generate credentials in the account.');
+      else if (url.endsWith('/temporary-password')) notify('Temporary password generated.');
       else if (data?.emailStatus === 'accepted') notify(data.created ? 'Exhibitor created. Email sent.' : url.includes('/approval') ? 'Review saved. Email sent.' : 'Email sent.');
       else if (url.includes('/reminders/send')) notify(`${data.accepted} sent, ${data.failed} failed.`, data.failed ? 'warning' : 'success');
       else if (data?.mode === 'preview') notify('Import preview ready.');

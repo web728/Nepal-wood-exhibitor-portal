@@ -57,12 +57,12 @@ export function tasksFor(e: ExhibitorDoc, s: SettingsDoc): TaskState[] {
   // Power: Bare must address power; Shell may opt out.
   const powerYes = r.powerChoice === 'yes';
   const powerDone = powerYes
-    ? Boolean(r.phase) && (Number(r.showKw) > 0 || Number(r.buildKw) > 0 || Boolean(r.generator && r.generator !== 'none'))
+    ? (Number(r.buildKw) <= 0 || Boolean(r.buildPhase ?? r.phase)) && (Number(r.showKw) <= 0 || Boolean(r.showPhase ?? r.phase)) && (Number(r.showKw) > 0 || Number(r.buildKw) > 0 || Boolean(r.generator && r.generator !== 'none'))
     : r.powerChoice === 'no';
   tasks.push({ key: 'power', label: 'Power requirement', done: powerDone });
 
   if (e.scheme === 'Bare') {
-    const designFilled = Boolean(r.fabricator?.name && r.fabricator?.phone && r.fabricator?.onsiteManager && r.designId);
+    const designFilled = Boolean(r.fabricator?.name && r.fabricator?.phone && r.fabricator?.onsiteManager && (r.designId || r.designLink));
     tasks.push({ key: 'design', label: 'Stall design submission', done: designFilled });
     if (designFilled) {
       tasks.push({ key: 'approval', label: 'Design approval', done: e.approval === 'Approved', blocked: e.approval !== 'Approved' });

@@ -34,7 +34,7 @@ export function viewExhibitor(e: ExhibitorDoc, s: SettingsDoc, opts: { admin: bo
     inclusions,
     createdAt: e.createdAt,
     updatedAt: e.updatedAt,
-    ...(opts.admin ? { history: (e.history ?? []).slice(-50) } : {}),
+    ...(opts.admin ? { history: (e.history ?? []).slice(-50), powerSettlement: e.powerSettlement } : {}),
   };
 }
 

@@ -24,10 +24,10 @@ export const POST = handle(async (req: NextRequest) => {
   if (body.action === 'reveal') return json({ email: user.email, temporaryPassword: temp });
   if (body.action !== 'setup' || body.temporaryPassword !== temp) return error('Copy and enter the temporary password.', 400);
   const password = body.password;
-  if (typeof password !== 'string' || password.length < 12 || password.length > 256 || password.normalize('NFKC') === temp) return error('Choose a new password of 12–256 characters.', 400);
+  if (typeof password !== 'string' || password.length < 6 || password.length > 256 || password.normalize('NFKC') === temp) return error('Choose a new password of 6–256 characters.', 400);
   const hash = await hashPasswordAsync(password);
   if (!await links.findOneAndDelete(query)) return error('Link already used.', 409);
-  const result = await users.updateOne({ _id: user._id, passwordHash: user.passwordHash ?? { $exists: false } }, { $set: { passwordHash: hash } });
+  const result = await users.updateOne({ _id: user._id, passwordHash: user.passwordHash ?? { $exists: false } }, { $set: { passwordHash: hash }, $unset: { mustSetPassword: "", temporaryExpires: "" } });
   if (!result.modifiedCount) return error('Password already changed. Request a new link.', 409);
   await Promise.all([db.collection(COLLECTIONS.sessions).deleteMany({ userId: user._id }), links.deleteMany({ userId: user._id })]);
   const session = await createSession(user._id, 'exhibitor', hash);

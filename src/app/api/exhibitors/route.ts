@@ -81,6 +81,7 @@ export const POST = handle(async (req: NextRequest) => {
   if (!result.created) {
     return json({ created: false, id: String(result.exhibitor._id), message: 'An exhibitor with this email already exists.' }, 200);
   }
+  if (body.sendInvitation === false) return json({ created: true, id: String(result.exhibitor._id), emailStatus: "skipped" });
   // Send the welcome invitation; failure must not lose the record.
   const send = await notifyExhibitor(result.exhibitor, 'welcome').catch((e) => ({ status: 'failed' as const, to: parsed.data.email, error: String(e) }));
   return json({ created: true, id: String(result.exhibitor._id), emailStatus: send.status });

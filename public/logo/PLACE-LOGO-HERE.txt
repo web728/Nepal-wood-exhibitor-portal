@@ -1,1 +1,1 @@
-Place your official Nepal Wood logo here as logo.png.
+The portal uses the supplied official logo at public/logo/logo.jpg.

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { isDriveLink } from './drive-links';
 
 const str = (max: number) => z.string().trim().max(max);
 const qty = z.coerce.number().int().min(0).max(100000);
@@ -41,12 +42,24 @@ export const profileSchema = z.object({
   pan: str(60).optional().default(''),
 });
 
+// Only HTTPS Google Drive file/folder links; never fetched by the server.
+export const driveLinkSchema = str(2048).refine(isDriveLink, 'Enter a valid Google Drive sharing link.');
+
 export const requirementsSchema = z.object({
   fascia: str(30).optional().default(''),
   extraChoice: z.enum(['yes', 'no', '']).optional().default(''),
   extras: z.record(z.string(), qty).optional().default({}),
   powerChoice: z.enum(['yes', 'no', '']).optional().default(''),
   phase: z.enum(['single', 'three', '']).optional().default(''),
+  buildPhase: z.enum(['single', 'three', '']).optional(),
+  showPhase: z.enum(['single', 'three', '']).optional(),
+  powerDesignation: str(120).optional(),
+  powerTelephone: str(60).optional(),
+  powerDate: str(10).regex(/^(?:\d{4}-\d{2}-\d{2})?$/).optional(),
+  designLink: driveLinkSchema.optional(),
+  electricalLink: driveLinkSchema.optional(),
+  artworkLink: driveLinkSchema.optional(),
+  badges: z.array(z.object({ name: str(120).min(1), designation: str(120), email: z.union([emailSchema, z.literal('')]) })).max(50).optional(),
   buildKw: kw.optional().default(0),
   showKw: kw.optional().default(0),
   generator: str(40).optional().default('none'),
@@ -80,6 +93,7 @@ export const approvalSchema = z.object({
   payment: z.enum(['Pending', 'Paid', 'Not required']),
   remarks: str(2000).optional().default(''),
   depositPaid: z.boolean().optional(),
+  powerSettlement: z.object({ receivedINR: z.number().min(0).max(1000000000).nullable(), refundINR: z.number().min(0).max(1000000000).nullable(), signedBy: str(200) }).optional(),
 });
 
 export const reminderSchema = z.object({

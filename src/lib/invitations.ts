@@ -58,7 +58,7 @@ export async function notifyExhibitor(
   if (!user) return { to: exhibitor.email, status: 'failed', error: 'No linked user account' };
   const settings = await getSettings();
   if (exhibitor.active === false) return { to: exhibitor.email, status: 'failed', error: 'Account inactive' };
-  const link = !user.passwordHash || templateKey === 'renewal' ? await createAccessLink(user._id, user.passwordHash) : `${env.portalBaseUrl}/sign-in`;
+  const link = !user.passwordHash || user.mustSetPassword || templateKey === 'renewal' ? await createAccessLink(user._id, user.passwordHash) : `${env.portalBaseUrl}/sign-in`;
   const tpl = settings.emailTemplates[templateKey] ?? settings.emailTemplates.reminder;
   const vars = templateVars(exhibitor, settings, link, extraVars);
   const renderedBody = renderTemplate(extraVars.body ?? tpl.body, vars);

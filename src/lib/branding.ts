@@ -25,16 +25,16 @@ export interface BrandingAvailability {
   available: number;
 }
 
-export async function brandingAvailability(): Promise<BrandingAvailability[]> {
-  const s = await getSettings();
-  await ensureBrandingInventory(s);
+export async function brandingAvailability(settings?: SettingsDoc): Promise<BrandingAvailability[]> {
+  const s = settings ?? await getSettings();
   const db = await getDb();
   const docs = await db.collection<BrandingInventoryDoc>(COLLECTIONS.brandingInventory).find({}).toArray();
+  // Normal dashboard reads need no writes. Inventory is initialized by reservation operations.
   const byKey = new Map(docs.map((d) => [d._id, d]));
   return s.branding.map((opt) => {
     const d = byKey.get(opt.key);
     const reserved = d?.reserved ?? 0;
-    const capacity = d?.capacity ?? opt.capacity;
+    const capacity = opt.capacity;
     return { key: opt.key, capacity, reserved, available: Math.max(0, capacity - reserved) };
   });
 }

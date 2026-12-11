@@ -47,3 +47,27 @@ test('nextAction prefers an actionable (non-blocked) task', () => {
   assert.ok(na);
   assert.equal(na.blocked ?? false, false);
 });
+
+test('Form B supports separate phases for build-up and show power, with legacy fallback', () => {
+  const e = exhibitor({ scheme:'Shell', stalls:[{hall:'A',stall:'1'}] });
+  Object.assign(e.r,{powerChoice:'yes',buildKw:2,showKw:3,phase:'single'});
+  const done=()=>tasksFor(e,S).find(t=>t.key==='power').done;
+  assert.equal(done(),true);
+  Object.assign(e.r,{buildPhase:'single',showPhase:'three'});
+  assert.equal(done(),true);
+  e.r.showPhase='';assert.equal(done(),false);
+});
+
+test('generator-only Form B requires no electrical phase for zero kW loads',()=>{
+  const e=exhibitor({scheme:'Bare',stalls:[{hall:'A',stall:'2'}]});
+  Object.assign(e.r,{powerChoice:'yes',generator:'gen_15kva'});
+  assert.equal(tasksFor(e,S).find(t=>t.key==='power').done,true);
+});
+
+test('Drive layout drawing can satisfy the Bare design attachment requirement',()=>{
+  const e=exhibitor({scheme:'Bare',stalls:[{hall:'A',stall:'2'}]});
+  Object.assign(e.r.fabricator,{name:'Vendor',phone:'123',onsiteManager:'Manager'});
+  e.r.designLink='https://drive.google.com/file/d/abc123/view';
+  assert.equal(tasksFor(e,S).find(t=>t.key==='design').done,true);
+  assert.equal(tasksFor(e,S).find(t=>t.key==='approval').done,false);
+});

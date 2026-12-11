@@ -38,6 +38,7 @@ export const PATCH = handle(async (req: NextRequest) => {
   const prev = e.r ?? EMPTY_REQUIREMENTS;
   const next: Requirements = {
     ...EMPTY_REQUIREMENTS,
+    ...prev,
     ...input,
     fascia: e.scheme === 'Shell' ? (input.fascia ?? '').slice(0, s.rules.fasciaMaxChars) : '',
     extras: {},
@@ -47,10 +48,11 @@ export const PATCH = handle(async (req: NextRequest) => {
     depositPaid: prev.depositPaid, // only admin changes this
   } as Requirements;
 
+  delete next.badges; // separately saved by the badge endpoint
   // Clamp item quantities to known keys only.
   if (input.extraChoice === 'yes') for (const item of s.extras) next.extras[item.key] = Number(input.extras?.[item.key] ?? 0) || 0;
   if (input.brandChoice === 'yes') for (const opt of s.branding) next.branding[opt.key] = Number(input.branding?.[opt.key] ?? 0) || 0;
-  if (input.powerChoice !== 'yes') { next.buildKw = 0; next.showKw = 0; next.generator = 'none'; next.phase = ''; next.lightingConnections = 0; }
+  if (input.powerChoice !== 'yes') { next.buildKw = 0; next.showKw = 0; next.generator = 'none'; next.phase = ''; next.buildPhase = ''; next.showPhase = ''; next.lightingConnections = 0; }
   if (!s.generators.some((g) => g.key === next.generator)) next.generator = 'none';
 
   // Verify uploaded attachments belong to this exhibitor.
@@ -67,14 +69,14 @@ export const PATCH = handle(async (req: NextRequest) => {
   }
 
   // Re-review Bare designs when design-affecting fields change.
-  const designKeys: (keyof Requirements)[] = ['designId', 'electricalId', 'materials', 'heightM'];
+  const designKeys: (keyof Requirements)[] = ['designId', 'electricalId', 'designLink', 'electricalLink', 'materials', 'heightM'];
   const fabChanged = JSON.stringify(prev.fabricator) !== JSON.stringify(next.fabricator);
   const designChanged = fabChanged || designKeys.some((k) => JSON.stringify((prev as any)[k]) !== JSON.stringify((next as any)[k]));
   const approval = e.scheme === 'Bare' && designChanged && e.approval === 'Approved' ? 'Pending' : e.approval;
 
   await col.updateOne(
     { _id },
-    { $set: { r: next, approval, updatedAt: new Date() }, $push: { history: historyEntry(u.email, 'requirements-update') } },
+    { $set: { ...Object.fromEntries(Object.entries(next).map(([k,v])=>[`r.${k}`,v])), approval, updatedAt: new Date() }, $push: { history: historyEntry(u.email, 'requirements-update') } },
   );
   const updated = await col.findOne({ _id });
   return json({ exhibitor: viewExhibitor(updated!, s) });

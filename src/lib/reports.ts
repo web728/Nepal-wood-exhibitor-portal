@@ -101,15 +101,10 @@ export const REPORTS: ReportDef[] = [
   {
     key: 'power',
     label: 'Power loads (build-up & show)',
-    build: (wb, { exhibitors }) => {
-      const rows = exhibitors.filter((e) => e.r?.powerChoice === 'yes' && (e.r.buildKw || e.r.showKw)).map((e) => [e.company, stallLabel(e), e.r.phase || '', Number(e.r.buildKw) || 0, Number(e.r.showKw) || 0, Number(e.r.lightingConnections) || 0]);
-      const totalBuild = rows.reduce((s, r) => s + Number(r[3] || 0), 0);
-      const totalShow = rows.reduce((s, r) => s + Number(r[4] || 0), 0);
-      rows.push(['TOTAL', '', '', totalBuild, totalShow, '']);
-      sheet(wb, 'Power', [
-        { header: 'Company', width: 30 }, { header: 'Halls/Stalls', width: 22 }, { header: 'Phase', width: 10 },
-        { header: 'Build-up KW', width: 14 }, { header: 'Show KW', width: 12 }, { header: 'Lighting conns', width: 14 },
-      ], rows as (string | number)[][]);
+    build: (wb, { exhibitors, settings }) => {
+      const rows = exhibitors.filter(e=>e.r?.powerChoice==='yes').map(e=>[e.company,stallLabel(e),e.address,e.contactName,e.r.powerDesignation??'',e.phone,e.r.powerTelephone??'',e.email,e.r.powerDate??'',e.r.buildPhase??e.r.phase??'',Number(e.r.buildKw)||0,(Number(e.r.buildKw)||0)*settings.power.buildUpPerKwINR,e.r.showPhase??e.r.phase??'',Number(e.r.showKw)||0,(Number(e.r.showKw)||0)*settings.power.showPerKwINR,Number(e.r.lightingConnections)||0,e.powerSettlement?.receivedINR??'',e.powerSettlement?.refundINR??'',e.powerSettlement?.signedBy??'']);
+      const totals:(string|number)[]=Array(19).fill(''); totals[0]='TOTAL'; for (const i of [10,11,13,14,15,16,17]) totals[i]=rows.reduce((n,row)=>n+Number(row[i]||0),0);
+      sheet(wb,'Power', ['Company','Halls/Stalls','Address','Contact','Designation','Contact number','Telephone','Email','Date','Build-up phase','Build-up kW','Build-up INR','Show phase','Show kW','Show INR','Lighting connections','Payment received INR','Amount to return INR','Recorded by'].map(header=>({header,width:22})),rows.length?[...rows,totals]:rows);
     },
   },
   {
@@ -139,15 +134,15 @@ export const REPORTS: ReportDef[] = [
       sheet(wb, 'Designs', [
         { header: 'Company', width: 30 }, { header: 'Design file', width: 14 }, { header: 'Electrical file', width: 14 },
         { header: 'Height (m)', width: 10 }, { header: 'Approval', width: 16 }, { header: 'Remarks', width: 36 },
-      ], exhibitors.filter((e) => e.scheme === 'Bare').map((e) => [e.company, e.r?.designId ? 'Yes' : 'No', e.r?.electricalId ? 'Yes' : 'No', e.r?.heightM || 0, e.approval, e.remarks || ''])),
+      ], exhibitors.filter((e) => e.scheme === 'Bare').map((e) => [e.company, e.r?.designLink || (e.r?.designId ? 'Uploaded' : 'No'), e.r?.electricalLink || (e.r?.electricalId ? 'Uploaded' : 'No'), e.r?.heightM || 0, e.approval, e.remarks || ''])),
   },
   {
     key: 'branding',
     label: 'Branding & artwork',
     build: (wb, { exhibitors, settings }) => {
-      const cols: Column[] = [{ header: 'Company', width: 30 }, ...settings.branding.map((b) => ({ header: b.label, width: 18 })), { header: 'Artwork files', width: 14 }];
+      const cols: Column[] = [{ header: 'Company', width: 30 }, ...settings.branding.map((b) => ({ header: b.label, width: 18 })), { header: 'Artwork files', width: 14 }, { header: 'Artwork Drive link', width: 42 }];
       const rows = exhibitors.filter((e) => e.r?.brandChoice === 'yes' && settings.branding.some((b) => Number(e.r.branding?.[b.key]) > 0))
-        .map((e) => [e.company, ...settings.branding.map((b) => Number(e.r.branding?.[b.key]) || 0), (e.r.artworkIds ?? []).length]);
+        .map((e) => [e.company, ...settings.branding.map((b) => Number(e.r.branding?.[b.key]) || 0), (e.r.artworkIds ?? []).length,e.r.artworkLink??'']);
       sheet(wb, 'Branding', cols, rows);
     },
   },
@@ -184,6 +179,11 @@ export const REPORTS: ReportDef[] = [
       sheet(wb, 'Teams', [
         { header: 'Company', width: 30 }, { header: 'Team / on-site details', width: 70 },
       ], exhibitors.filter((e) => e.r?.team).map((e) => [e.company, e.r.team])),
+  },
+  {
+    key: 'badges',
+    label: 'Exhibitor badge registrations',
+    build: (wb,{exhibitors})=>sheet(wb,'Badges',['Company','Hall / Stall','Name','Designation','Email','Active'].map(header=>({header,width:24})),exhibitors.flatMap(e=>(e.r?.badges??[]).map(p=>[e.company,stallLabel(e),p.name,p.designation,p.email,e.active?'Yes':'No']))),
   },
   {
     key: 'emails',

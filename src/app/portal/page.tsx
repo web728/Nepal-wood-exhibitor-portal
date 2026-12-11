@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import { BadgeEditor } from '@/components/BadgeEditor';
+import { useWorkspaceSection } from '@/components/WorkspaceShell';
 import { Badge, Button, Card, Field, Input, ProgressBar, Select, Spinner, Textarea } from '@/components/ui';
 import { api, ApiError, inr, notify } from '@/lib/client';
 
@@ -10,6 +12,15 @@ interface Task { key: string; label: string; done: boolean; blocked?: boolean; o
 interface Fabricator { name: string; company: string; contact: string; phone: string; email: string; address: string; onsiteManager: string; onsitePhone: string }
 interface Requirements {
   fascia: string; extraChoice: string; extras: Record<string, number>; powerChoice: string; phase: string;
+  buildPhase?: '' | 'single' | 'three';
+  showPhase?: '' | 'single' | 'three';
+  powerDesignation?: string;
+  powerTelephone?: string;
+  powerDate?: string;
+  designLink?: string;
+  electricalLink?: string;
+  artworkLink?: string;
+  badges?: { name: string; designation: string; email: string }[];
   buildKw: number; showKw: number; generator: string; lightingConnections: number; fabricator: Fabricator;
   materials: string; heightM: number; designId: string; electricalId: string; brandChoice: string;
   branding: Record<string, number>; artworkIds: string[]; team: string; depositPaid: boolean; agree: boolean;
@@ -27,14 +38,15 @@ interface PublicSettings {
   event: { name: string; year: number; datesLabel: string; venue: string };
   deadlines: { formsDeadline: string; brandingArtwork: string; additionalItems: string };
   extras: { key: string; label: string; unit: string; priceINR: number; measured?: boolean }[];
-  generators: { key: string; label: string; priceINR: number }[];
-  power: { buildUpPerKwINR: number; showPerKwINR: number };
+  generators: { key: string; label: string; priceINR: number; priceUSD?: number }[];
+  power: { buildUpPerKwINR: number; showPerKwINR: number; buildUpPerKwUSD?: number; showPerKwUSD?: number };
   rules: { fasciaMaxChars: number; maxHeightMeters: number; heightNote: string };
-  finance: { taxRatePct: number; taxLabel: string; securityDepositNPR: number; securityDepositNote: string };
+  finance: { bank?: {name:string;accountName:string;accountNo:string;branch:string;ifsc:string;swift:string}; taxRatePct: number; taxLabel: string; securityDepositNPR: number; securityDepositNote: string };
 }
 interface BrandOpt { key: string; label: string; location: string; size: string; priceINR: number; available: number; capacity: number; note?: string }
 
 export default function PortalPage() {
+  const section = useWorkspaceSection();
   const [data, setData] = useState<ExView | null>(null);
   const [settings, setSettings] = useState<PublicSettings | null>(null);
   const [branding, setBranding] = useState<BrandOpt[]>([]);
@@ -67,8 +79,17 @@ export default function PortalPage() {
     if (saveLock.current) return;
     saveLock.current=true; setSaving(true);
     try {
-      const res = await api.patch<{ exhibitor: ExView }>('/api/me/requirements', next);
-      setData(res.exhibitor); setR(res.exhibitor.r);
+      // Only commit the selected section; leave other in-progress drafts intact.
+      const groups: Record<string, (keyof Requirements)[]> = {
+        fascia: ['fascia'], extras: ['extraChoice','extras'], power: ['powerChoice','phase','buildPhase','showPhase','buildKw','showKw','generator','lightingConnections','powerDesignation','powerTelephone','powerDate'],
+        design: ['fabricator','materials','heightM','designId','electricalId','designLink','electricalLink'], branding: ['brandChoice','branding','artworkIds','artworkLink'], guidelines: ['team','agree'],
+      };
+      const keys = groups[section] ?? [];
+      const patch = Object.fromEntries(keys.map(k=>[k,next[k]]));
+      const payload = {...(data?.r ?? next),...patch};
+      const res = await api.patch<{ exhibitor: ExView }>('/api/me/requirements', payload);
+      setData(res.exhibitor);
+      setR(old=>old?{...old,...Object.fromEntries(keys.map(k=>[k,res.exhibitor.r[k]])),depositPaid:res.exhibitor.r.depositPaid}:res.exhibitor.r);
       void api.get<{ options: BrandOpt[] }>('/api/branding').then(b=>setBranding(b.options)).catch(()=>undefined);
       flash('Saved.');
     } catch (err) {
@@ -81,14 +102,17 @@ export default function PortalPage() {
   if (error || !data || !settings || !r) return <Card className="text-danger">{error || 'Unavailable.'}</Card>;
 
   const allocated = Boolean(data.scheme && data.stalls.length);
+  const allowed = ['overview','profile','badges','orders', ...(allocated ? ['extras','power','branding','guidelines',data.scheme === 'Bare' ? 'design' : 'fascia'] : [])];
+  const active = allowed.includes(section) ? section : 'overview';
+  const panel = (id: string, child: React.ReactNode) => <div hidden={active !== id} id={id}>{child}</div>;
 
   return (
-    <div className="grid gap-5 lg:grid-cols-[1fr_320px]">
-      <div className="grid gap-5">
+    <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_300px]">
+      <div className="grid content-start gap-5" hidden={active==='orders'}>
         
 
         {/* Stall summary + progress */}
-        <Card>
+        <div hidden={active !== 'overview'}><Card>
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <p className="text-sm text-ink-muted">Welcome back</p>
@@ -126,9 +150,10 @@ export default function PortalPage() {
           {data.remarks && (
             <div className="mt-3 rounded-ui bg-info-50 px-3 py-2 text-sm text-info"><span className="font-semibold">Organizer note:</span> {data.remarks}</div>
           )}
-        </Card>
+          <div className="mt-5 border-t border-birch-200 pt-4"><h2 className="font-semibold">Your checklist</h2><div className="mt-2 grid gap-2 sm:grid-cols-2">{data.tasks.map(t=>{const dest=t.key==='agree'?'guidelines':t.key;return <div key={t.key} className="flex items-center justify-between gap-2 rounded-ui border border-birch-200 p-3 text-sm">{allowed.includes(dest)?<a href={`#${dest}`} className="font-medium text-honey-700 hover:underline">{t.label}</a>:<span>{t.label}</span>}<Badge tone={t.done?'success':t.blocked?'neutral':'warning'}>{t.done?'Done':t.blocked?'Organizer':'Pending'}</Badge></div>})}<a href="#badges" className="flex items-center justify-between rounded-ui border border-birch-200 p-3 text-sm text-honey-700 font-medium">Exhibitor badges <span>{data.r.badges?.length??0} registered →</span></a></div></div>
+        </Card></div>
 
-        {!allocated && (
+        {!allocated && active === 'overview' && (
           <Card>
             <h2 className="font-display text-lg font-semibold text-timber-900">Awaiting stall allocation</h2>
             <p className="mt-1 text-sm text-ink-soft">
@@ -138,22 +163,23 @@ export default function PortalPage() {
         )}
 
         {/* Profile */}
-        <ProfileSection data={data} onSaved={(ex) => { setData(ex); flash('Profile saved.'); }} />
+        {panel('profile', <ProfileSection data={data} onSaved={(ex) => { setData(ex); flash('Profile saved.'); }} />)}
+        {panel('badges', <BadgeEditor initial={data.r.badges ?? []} onSaved={badges=>{setData(old=>old?{...old,r:{...old.r,badges}}:old);setR(old=>old?{...old,badges}:old);}} />)}
 
         {allocated && (
-          <fieldset disabled={saving} aria-busy={saving} className="grid min-w-0 gap-5">
-            {data.scheme === 'Shell' && <FasciaSection r={r} setR={setR} max={settings.rules.fasciaMaxChars} onSave={saveRequirements} />}
-            <ExtrasSection r={r} setR={setR} extras={settings.extras} onSave={saveRequirements} />
-            <PowerSection r={r} setR={setR} settings={settings} isBare={data.scheme === 'Bare'} onSave={saveRequirements} />
-            {data.scheme === 'Bare' && <DesignSection r={r} setR={setR} rules={settings.rules} onSave={saveRequirements} flash={flash} />}
-            <BrandingSection r={r} setR={setR} options={branding} onSave={saveRequirements} flash={flash} artworkDeadline={settings.deadlines.brandingArtwork} />
-            <GuidelinesSection r={r} setR={setR} onSave={saveRequirements} />
+          <fieldset disabled={saving} aria-busy={saving} className="grid min-w-0 gap-5" hidden={!allocated || ['overview','profile','badges','orders'].includes(active)}>
+            {data.scheme === 'Shell' && panel('fascia', <FasciaSection r={r} setR={setR} max={settings.rules.fasciaMaxChars} onSave={saveRequirements} />)}
+            {panel('extras', <ExtrasSection r={r} setR={setR} extras={settings.extras} onSave={saveRequirements} />)}
+            {panel('power', <PowerSection data={data} r={r} setR={setR} settings={settings} isBare={data.scheme === 'Bare'} onSave={saveRequirements} />)}
+            {data.scheme === 'Bare' && panel('design', <DesignSection r={r} setR={setR} rules={settings.rules} onSave={saveRequirements} flash={flash} />)}
+            {panel('branding', <BrandingSection r={r} setR={setR} options={branding} onSave={saveRequirements} flash={flash} artworkDeadline={settings.deadlines.brandingArtwork} />)}
+            {panel('guidelines', <GuidelinesSection r={r} setR={setR} onSave={saveRequirements} />)}
           </fieldset>
         )}
       </div>
 
       {/* Sidebar: order summary + support */}
-      <div className="grid content-start gap-5">
+      <div className={`grid content-start gap-5 ${active === 'orders' ? 'xl:col-span-2' : ''}`}>
         <Card>
           <h2 className="font-display text-base font-semibold text-timber-900">Order summary</h2>
           {data.quote.lines.length === 0 ? (
@@ -179,7 +205,7 @@ export default function PortalPage() {
           )}
         </Card>
 
-        {data.inclusions && (
+        {data.inclusions && (active === 'overview' || active === 'extras') && (
           <Card>
             <h2 className="font-display text-base font-semibold text-timber-900">Included with your shell stall</h2>
             <ul className="mt-2 space-y-1 text-sm text-ink-soft">
@@ -310,28 +336,33 @@ function ExtrasSection({ r, setR, extras, onSave }: { r: Requirements; setR: (r:
 }
 
 // ---------------- Power ----------------
-function PowerSection({ r, setR, settings, isBare, onSave }: { r: Requirements; setR: (r: Requirements) => void; settings: PublicSettings; isBare: boolean; onSave: (r: Requirements) => Promise<void> }) {
+function PowerSection({ data, r, setR, settings, isBare, onSave }: { data: ExView; r: Requirements; setR: (r: Requirements) => void; settings: PublicSettings; isBare: boolean; onSave: (r: Requirements) => Promise<void> }) {
   const [busy, setBusy] = useState(false);
   return (
     <Section title="Power requirement" status={<Badge tone="neutral">Form B</Badge>}>
-      <p className="mb-3 text-sm text-ink-muted">
-        Power is charged per KW; build-up ({inr(settings.power.buildUpPerKwINR)}/KW) and show days ({inr(settings.power.showPerKwINR)}/KW) are billed separately. {isBare ? 'Mandatory for bare space.' : 'Optional for shell stalls.'}
-      </p>
-      <Choice name="powerChoice" value={r.powerChoice} onChange={(v) => setR({ ...r, powerChoice: v })} yes="I need power / a generator" no="No additional power needed" />
-      {r.powerChoice === 'yes' && (
-        <div className="mt-4 grid gap-3 sm:grid-cols-2">
-          <Field label="Phase" required>
-            <Select value={r.phase} onChange={(e) => setR({ ...r, phase: e.target.value })}>
-              <option value="">Select…</option><option value="single">Single phase</option><option value="three">Three phase</option>
-            </Select>
-          </Field>
-          <Field label="Lighting connections" hint="1 bulb / tube = 1 connection"><Input type="number" min={0} value={r.lightingConnections || ''} onChange={(e) => setR({ ...r, lightingConnections: Math.max(0, parseInt(e.target.value, 10) || 0) })} /></Field>
-          <Field label="Build-up power (KW)"><Input type="number" min={0} value={r.buildKw || ''} onChange={(e) => setR({ ...r, buildKw: Math.max(0, Number(e.target.value) || 0) })} /></Field>
-          <Field label="Show power (KW)"><Input type="number" min={0} value={r.showKw || ''} onChange={(e) => setR({ ...r, showKw: Math.max(0, Number(e.target.value) || 0) })} /></Field>
-          <Field label="Generator"><Select value={r.generator} onChange={(e) => setR({ ...r, generator: e.target.value })}>{settings.generators.map((g) => <option key={g.key} value={g.key}>{g.key === 'none' ? g.label : `${g.label.split('(')[0].trim()} — ${inr(g.priceINR)}`}</option>)}</Select></Field>
-        </div>
-      )}
-      <Button className="mt-4" disabled={busy} onClick={async () => { setBusy(true); try { await onSave(r); } catch { /* API notification shown */ } finally { setBusy(false); } }}>{busy ? <Spinner /> : 'Save power'}</Button>
+      <p className="mb-4 text-sm text-ink-muted">{isBare ? 'Required for bare space holders.' : 'Complete if additional power is needed.'} Contact information is taken from your company profile.</p>
+      <div className="grid gap-3 sm:grid-cols-2 mb-4">
+        {[['Company',data.company],['Hall / Stall',data.stalls.map(s=>`${s.hall}/${s.stall}`).join(', ')],['Address',data.address],['Contact person',data.contactName],['Contact number',data.phone],['Email',data.email]].map(([label,value])=><Info key={label} label={label}>{value || '—'}</Info>)}
+        <Field label="Designation"><Input value={r.powerDesignation ?? ''} onChange={e=>setR({...r,powerDesignation:e.target.value})}/></Field>
+        <Field label="Telephone"><Input value={r.powerTelephone ?? ''} onChange={e=>setR({...r,powerTelephone:e.target.value})}/></Field>
+        <Field label="Date"><Input type="date" value={r.powerDate ?? ''} onChange={e=>setR({...r,powerDate:e.target.value})}/></Field>
+        <a href="#profile" className="self-end text-sm text-honey-700 underline">Edit company profile</a>
+      </div>
+      <Choice name="powerChoice" value={r.powerChoice} onChange={v=>setR({...r,powerChoice:v})} yes="Power / generator required" no="No additional power needed" />
+      {r.powerChoice === 'yes' && <div className="mt-4 grid gap-4">
+        {(['build','show'] as const).map(kind=>{
+          const build=kind==='build'; const kwKey=build?'buildKw':'showKw'; const phaseKey=build?'buildPhase':'showPhase';
+          const rate=build?settings.power.buildUpPerKwINR:settings.power.showPerKwINR; const usd=build?settings.power.buildUpPerKwUSD:settings.power.showPerKwUSD;
+          return <div key={kind} className="rounded-ui border border-birch-200 p-4"><h3 className="font-semibold">{build?'Temporary power — build-up days':'Permanent power — show days'}</h3><p className="text-sm text-ink-muted">{inr(rate)} / kW{usd != null && ` · USD ${usd} / kW (reference)`}</p><div className="mt-3 grid gap-3 sm:grid-cols-2"><Field label="Power required (kW)"><Input type="number" min={0} step="any" value={r[kwKey]||''} onChange={e=>setR({...r,[kwKey]:Math.max(0,Number(e.target.value)||0)})}/></Field><Field label="Connection phase"><Select value={r[phaseKey]??r.phase} onChange={e=>setR({...r,[phaseKey]:e.target.value as 'single'|'three'|''})}><option value="">Select phase</option><option value="single">Single phase</option><option value="three">Three phase</option></Select></Field></div><p className="mt-3 font-semibold text-right">Amount: {inr(r[kwKey]*rate)}{usd!=null&&<span className="block text-xs font-normal text-ink-muted">USD {Number((r[kwKey]*usd).toFixed(2))} (reference)</span>}</p></div>;
+        })}
+        <Field label="Lighting connections" hint="One bulb or tube = one lighting connection"><Input type="number" min={0} value={r.lightingConnections||''} onChange={e=>setR({...r,lightingConnections:Math.max(0,parseInt(e.target.value,10)||0)})}/></Field>
+        <Field label="Generator connection"><Select value={r.generator} onChange={e=>setR({...r,generator:e.target.value})}>{settings.generators.map(g=><option key={g.key} value={g.key}>{g.key==='none'?g.label:`${g.label.split('(')[0].trim()} — ${inr(g.priceINR)}${g.priceUSD!=null?` / USD ${g.priceUSD}`:''}`}</option>)}</Select></Field>
+        <p className="text-sm text-ink-muted">Generator package includes power cable, panel board, transportation, technician, fittings and fuel. All items subject to availability.</p>
+        {(()=>{const subtotal=r.buildKw*settings.power.buildUpPerKwINR+r.showKw*settings.power.showPerKwINR+(settings.generators.find(g=>g.key===r.generator)?.priceINR??0);return <div className="rounded-ui bg-birch-100 p-4 text-sm"><Row label="Power subtotal" value={inr(subtotal)}/><Row label={`${settings.finance.taxLabel} (${settings.finance.taxRatePct}%)`} value={inr(Math.round(subtotal*settings.finance.taxRatePct/100))}/><Row label="Power total (INR)" value={inr(subtotal+Math.round(subtotal*settings.finance.taxRatePct/100))}/></div>})()}
+      </div>}
+      <p className="mt-4 text-sm text-ink-muted">Payment: online transfer or DD in favour of Futurex Trade Fair and Events Pvt. Ltd. <Link href="/info" className="underline">Payment information</Link>. USD rates are reference only; portal billing remains INR.</p>
+      {settings.finance.bank&&<details className="mt-3 rounded-ui border border-birch-200 p-3 text-sm"><summary className="cursor-pointer font-semibold">Bank transfer details</summary><div className="mt-3 grid gap-2">{Object.entries({Bank:settings.finance.bank.name,'Account name':settings.finance.bank.accountName,'Account number':settings.finance.bank.accountNo,Branch:settings.finance.bank.branch,IFSC:settings.finance.bank.ifsc,SWIFT:settings.finance.bank.swift}).map(([label,value])=><Info key={label} label={label}>{value}</Info>)}</div></details>}
+      <Button className="mt-4" disabled={busy} onClick={async () => { if(r.powerChoice==='yes'&&((r.buildKw>0&&!(r.buildPhase??r.phase))||(r.showKw>0&&!(r.showPhase??r.phase)))){notify('Select a phase for each requested power service.','error');return;} setBusy(true); try { await onSave(r); } catch { /* API notification shown */ } finally { setBusy(false); } }}>{busy ? <Spinner /> : 'Save power'}</Button>
     </Section>
   );
 }
@@ -360,8 +391,10 @@ function DesignSection({ r, setR, rules, onSave, flash }: { r: Requirements; set
       </div>
       <Field label="Construction materials" htmlFor="mats"><Textarea id="mats" rows={2} value={r.materials} onChange={(e) => setR({ ...r, materials: e.target.value })} /></Field>
       <div className="mt-3 grid gap-3 sm:grid-cols-2">
-        <Upload label="Layout / elevation drawing" fileId={r.designId} onFile={(f) => upload('designId', f)} required />
+        <Upload label="Layout / elevation drawing" fileId={r.designId} onFile={(f) => upload('designId', f)} />
         <Upload label="Electrical drawing" fileId={r.electricalId} onFile={(f) => upload('electricalId', f)} />
+        <DriveField label="Layout drawing — Google Drive link" value={r.designLink ?? ''} onChange={v=>setR({...r,designLink:v})}/>
+        <DriveField label="Electrical drawing — Google Drive link" value={r.electricalLink ?? ''} onChange={v=>setR({...r,electricalLink:v})}/>
       </div>
       <Button className="mt-4" disabled={busy} onClick={async () => { setBusy(true); try { await onSave(r); } catch { /* API notification shown */ } finally { setBusy(false); } }}>{busy ? <Spinner /> : 'Submit design'}</Button>
     </Section>
@@ -397,6 +430,7 @@ function BrandingSection({ r, setR, options, onSave, flash, artworkDeadline }: {
             );
           })}
           <Upload label="Branding artwork (PDF/JPEG)" onFile={uploadArtwork} />
+          <DriveField label="Artwork — Google Drive link" value={r.artworkLink ?? ''} onChange={v=>setR({...r,artworkLink:v})}/>
           {r.artworkIds.length > 0 && <p className="text-xs text-ink-muted">{r.artworkIds.length} artwork file(s) uploaded.</p>}
         </div>
       )}
@@ -443,3 +477,5 @@ function Upload({ label, fileId, onFile, required }: { label: string; fileId?: s
     </Field>
   );
 }
+
+function DriveField({label,value,onChange}:{label:string;value:string;onChange:(v:string)=>void}) { return <Field label={label} hint="Alternatively paste a Google Drive sharing link. Give the organizer viewing access."><Input type="url" placeholder="https://drive.google.com/file/d/…/view" value={value} onChange={e=>onChange(e.target.value)}/></Field>; }

@@ -1,1 +1,1 @@
-Place the official logo.png in this directory.
+The portal uses the supplied official logo at public/logo/logo.jpg.
