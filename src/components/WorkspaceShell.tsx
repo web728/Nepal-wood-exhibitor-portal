@@ -30,7 +30,27 @@ export function WorkspaceShell({role,email,children,allocated=false,scheme=null}
    <div className="nw-role"><span className="nw-role-icon"><Glyph name={role==='admin'?'settings':'badge'}/></span><div><strong>{role==='admin'?'Organizer':'Exhibitor'}</strong><small>Nepal Wood 2027</small></div></div>
    <nav aria-label="Workspace sections" className="nw-side-links"><div className="nw-nav-label">WORKSPACE</div>{items.map(i=><Link key={i.href} href={i.href} scroll={false} aria-current={active(i)?'page':undefined} className={active(i)?'nw-nav-active':''} onClick={()=>{if(i.href.includes('#')){setSection(i.href.split('#')[1]);window.scrollTo({top:0,behavior:'auto'});}setOpen(false);}}><Glyph name={i.icon}/><span>{i.label}</span>{active(i)&&<span className="nw-nav-arrow">›</span>}</Link>)}</nav>
    <div className="nw-side-account"><div className="nw-account-line"><span className="nw-avatar">{email.slice(0,2).toUpperCase()}</span><div><strong>{role==='admin'?'Organizer account':'Exhibitor account'}</strong><small>{email}</small></div></div><SignOutButton/></div>
-   <div className="nw-organizer-credit">ORGANIZED BY <strong>Futurex</strong></div>
+ <div
+  className="nw-organizer-credit"
+  style={{
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    textAlign: 'center',
+  }}
+>
+  <span>ORGANIZED BY</span>
+  <Image
+    src="/logo/futurex-logo.png"
+    width={135}
+    height={60}
+    alt="Futurex"
+    unoptimized
+    style={{ display: 'block', margin: '0 auto', height: 'auto', maxWidth: '100%' }}
+  />
+</div>
   </aside>
   <div className="nw-workspace-body"><header className="nw-workspace-header"><button className="nw-menu-toggle" aria-controls="workspace-navigation" aria-expanded={open} aria-label="Open navigation" onClick={()=>setOpen(!open)}><svg width="22" height="22" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button><div><small>Workspace / {role==='admin'?'Organizer':'Exhibitor'}</small><strong>{title}</strong></div><div className="nw-header-user"><span className="nw-avatar">{email.slice(0,2).toUpperCase()}</span><div><strong>{role==='admin'?'Organizer':'Exhibitor'}</strong><small>{email}</small></div></div></header><main id="main" className="nw-workspace-main">{children}</main></div>
  </div></SectionContext.Provider>;
